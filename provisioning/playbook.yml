@@ -1,0 +1,31 @@
+- name: Configure Kali Box for Wireshark
+  hosts: home
+  become: yes
+  tasks:
+
+    # 1. Wireshark-Rechte im Paketmanager vorkonfigurieren (setzt debconf auf 'true')
+    - name: Set debconf to allow non-root packet capture
+      ansible.builtin.debconf:
+        name: wireshark-common
+        question: wireshark-common/install-setuid
+        value: 'true'
+        vtype: boolean
+
+    # 2. Wireshark-Common rekonfigurieren, um die Rechte auf dumpcap anzuwenden
+    - name: Reconfigure wireshark-common
+      ansible.builtin.command: dpkg-reconfigure -f noninteractive wireshark-common
+
+    # 3. Den 'kali' User zur 'wireshark' Gruppe hinzufügen
+    - name: Add user kali to wireshark group
+      ansible.builtin.user:
+        name: kali
+        groups: wireshark
+        append: yes
+
+    # 4. Optional: Dem Gruppenordner/Binary die korrekten Capabilities zuweisen (falls nötig)
+    - name: Ensure correct permissions for dumpcap
+      ansible.builtin.file:
+        path: /usr/bin/dumpcap
+        owner: root
+        group: wireshark
+        mode: '0750'
